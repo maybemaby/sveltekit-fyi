@@ -256,6 +256,10 @@ func (p *JetStreamProcessor) ProcessEvents(ctx context.Context) error {
 	}
 
 	defer func() {
+		if c == nil {
+			return
+		}
+
 		err := c.CloseNow()
 		if err != nil {
 			fmt.Printf("failed to close websocket connection: %v\n", err)
@@ -288,27 +292,47 @@ func (p *JetStreamProcessor) ProcessEvents(ctx context.Context) error {
 					p.logger.Warn("websocket connection closed, attempting to reconnect", "code", closeErr.Code, "reason", closeErr.Reason)
 				}
 
-				time.Sleep(backoff)
-				backoff = minDuration(backoff*2, 1*time.Minute)
-				retries++
-				// Reconnect to the websocket after a delay
-				c.Close(websocket.StatusNormalClosure, "")
-				c, _, err = websocket.Dial(ctx, jetstreamUrl, &websocket.DialOptions{})
-
-				if err != nil {
-					p.logger.Error("failed to reconnect to websocket", "error", err)
-
-					if retries >= 5 {
-						p.logger.Error("max retries reached, giving up on reconnecting to websocket")
-						return err
-					}
-
-					continue
+				if ctx.Err() != nil {
+					return ctx.Err()
 				}
 
-				p.logger.Info("successfully reconnected to websocket")
-				backoff = 5 * time.Second
-				retries = 0
+				if closeErr := c.Close(websocket.StatusNormalClosure, ""); closeErr != nil {
+					p.logger.Debug("failed to close websocket before reconnecting", "error", closeErr)
+				}
+				c = nil
+
+				for {
+					select {
+					case <-ctx.Done():
+						return ctx.Err()
+					case <-time.After(backoff):
+					}
+
+					backoff = minDuration(backoff*2, time.Minute)
+					retries++
+
+					nextConn, _, dialErr := websocket.Dial(ctx, jetstreamUrl, &websocket.DialOptions{})
+					if dialErr != nil {
+						p.logger.Error("failed to reconnect to websocket", "error", dialErr)
+
+						if ctx.Err() != nil {
+							return ctx.Err()
+						}
+						if retries >= 5 {
+							p.logger.Error("max retries reached, giving up on reconnecting to websocket")
+							return dialErr
+						}
+
+						continue
+					}
+
+					c = nextConn
+					p.logger.Info("successfully reconnected to websocket")
+					backoff = 5 * time.Second
+					retries = 0
+					break
+				}
+
 				continue
 			}
 
