@@ -94,21 +94,25 @@
 
 <div class="h-full">
 	<p class="mb-2 text-muted-foreground">{stats.scans.confirmedSites} sites</p>
-	<div class="flex mb-4">
+	<div class="mb-4 flex">
 		<button
-			class={cn('p-2 border', order === 'seen_at' && 'bg-primary/10 text-primary border-primary')}
-			onclick={() => handleOrderChange('seen_at')}>Last Seen</button
+			class={cn('border p-2', order === 'seen_at' && 'border-primary bg-primary/10 text-primary')}
+			onclick={() => handleOrderChange('seen_at')}
 		>
+			Last Seen
+		</button>
 		<button
 			class={cn(
-				'p-2 border border-l-0',
-				order === 'seen_count' && 'bg-primary/10 text-primary border-primary border-l'
+				'border border-l-0 p-2',
+				order === 'seen_count' && 'border-l border-primary bg-primary/10 text-primary'
 			)}
-			onclick={() => handleOrderChange('seen_count')}>Most Mentions on Bluesky</button
+			onclick={() => handleOrderChange('seen_count')}
 		>
+			Most Mentions on Bluesky
+		</button>
 	</div>
 
-	<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+	<div class="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
 		{#each datedDomains as domain (domain.domain)}
 			<Preview
 				domain={domain.domain}

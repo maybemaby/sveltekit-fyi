@@ -8,8 +8,8 @@
 	);
 </script>
 
-<div class="h-24 border rounded-md p-4 flex flex-col justify-center">
-	<div class="text-2xl text-primary font-semibold">
+<div class="flex h-24 flex-col justify-center rounded-md border p-4">
+	<div class="text-2xl font-semibold text-primary">
 		{displayCount}
 	</div>
 	<div>
