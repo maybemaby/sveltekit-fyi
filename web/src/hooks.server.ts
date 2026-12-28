@@ -1,5 +1,5 @@
-import type { Handle, HandleServerError } from '@sveltejs/kit';
-import { dev } from '$app/environment';
+import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
+import { dev } from '$app/env';
 import { initLogger } from 'evlog';
 import { createEvlogHooks } from 'evlog/sveltekit';
 
@@ -19,7 +19,10 @@ initLogger({
 
 const { handle: evlogHandle, handleError: evlogHandleError } = createEvlogHooks();
 
-export const handleError: HandleServerError = async ({ error, event, message, status }) => {
+export const handleError: HandleServerError = async ({ error, event, kind }) => {
+	const status = kind === 'unknown' ? 500 : error.status;
+	const message = kind === 'unknown' ? 'Internal Error' : error.message;
+
 	return evlogHandleError({ error, event, message, status });
 };
 

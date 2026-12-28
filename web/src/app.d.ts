@@ -4,13 +4,8 @@ import type { RequestLogger } from 'evlog';
 // for information about these interfaces
 declare global {
 	namespace App {
-		interface Locals { log: RequestLogger }
-
-		interface Platform {
-			env: Env;
-			ctx: ExecutionContext;
-			caches: CacheStorage;
-			cf?: IncomingRequestCfProperties
+		interface Locals {
+			log: RequestLogger;
 		}
 
 		// interface Error {}

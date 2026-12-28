@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import Preview from '$lib/components/preview.svelte';
-	import * as Pagination from '$lib/components/ui/pagination/index.js';
-	import { cn } from '$lib/utils';
+	import Preview from '#lib/components/preview.svelte';
+	import * as Pagination from '#lib/components/ui/pagination/index.js';
+	import { cn } from '#lib/utils.js';
 	import { getDomains, getStats, type DomainListingOrder } from '../scans.remote';
 
 	const perPage = 30;
@@ -64,7 +64,7 @@
 	let pageCount = $derived(Math.max(1, Math.ceil(total / perPage)));
 
 	async function handlePageChange(nextPage: number) {
-		const url = new URL(page.url);
+		const url = new URL(page.url.href);
 
 		if (nextPage <= 1) {
 			url.searchParams.delete('page');
@@ -73,13 +73,12 @@
 		}
 
 		await goto(url, {
-			noScroll: true,
-			keepFocus: true
+			reset: false
 		});
 	}
 
 	async function handleOrderChange(newOrder: DomainListingOrder) {
-		const url = new URL(page.url);
+		const url = new URL(page.url.href);
 
 		if (newOrder === 'seen_at') {
 			url.searchParams.delete('order');
@@ -88,8 +87,7 @@
 		}
 
 		await goto(url, {
-			noScroll: true,
-			keepFocus: true
+			reset: false
 		});
 	}
 </script>

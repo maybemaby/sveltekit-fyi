@@ -6,7 +6,8 @@ import svelte from 'eslint-plugin-svelte';
 import { defineConfig } from 'eslint/config';
 import globals from 'globals';
 import ts from 'typescript-eslint';
-import svelteConfig from './svelte.config.js';
+
+const svelteConfig = { compilerOptions: { runes: true } };
 
 const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 

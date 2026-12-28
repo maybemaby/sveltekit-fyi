@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { env } from '$env/dynamic/public';
+	import { PUBLIC_STATIC_HOST } from '$app/env/public';
 
 	let {
 		image,
@@ -17,7 +17,7 @@
 		is_svelte: boolean | null;
 	} = $props();
 
-	const src = `${env.PUBLIC_STATIC_HOST}/${encodeURIComponent(image ?? '')}`;
+	const src = `${PUBLIC_STATIC_HOST}/${encodeURIComponent(image ?? '')}`;
 	let svelteDeclaration = $derived.by(() => {
 		if (!is_sk && is_svelte) {
 			return 'Svelte';
