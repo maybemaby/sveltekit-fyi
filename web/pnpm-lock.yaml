@@ -51,7 +51,7 @@ importers:
         specifier: 4.1.9
         version: 4.1.9(playwright@1.59.1)(vite@8.4.6(@types/node@25.9.1)(esbuild@0.28.2)(jiti@2.7.0))(vitest@4.1.9)
       better-result:
-        specifier: ^2.9.2
+        specifier: 2.9.2
         version: 2.9.2
       bits-ui:
         specifier: 2.18.1
@@ -69,7 +69,7 @@ importers:
         specifier: 3.24.1
         version: 3.24.1(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(svelte@5.63.0(@typescript-eslint/types@8.77.0))
       evlog:
-        specifier: ^2.18.1
+        specifier: 2.18.1
         version: 2.18.1(vite@8.4.6(@types/node@25.9.1)(esbuild@0.28.2)(jiti@2.7.0))
       globals:
         specifier: 17.15.1
@@ -96,7 +96,7 @@ importers:
         specifier: 4.8.2
         version: 4.8.2(picomatch@4.0.7)(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)
       svelteplot:
-        specifier: ^0.14.2
+        specifier: 0.14.2
         version: 0.14.2(svelte@5.63.0(@typescript-eslint/types@8.77.0))
       tailwind-merge:
         specifier: 3.6.0
@@ -117,7 +117,7 @@ importers:
         specifier: 8.77.0
         version: 8.77.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
       valibot:
-        specifier: ^1.6.0
+        specifier: 1.6.0
         version: 1.6.0(typescript@6.0.3)
       vite:
         specifier: 8.4.6
