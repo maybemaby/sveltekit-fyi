@@ -1,6 +1,6 @@
 <script lang="ts">
 	import './layout.css';
-	import favicon from '$lib/assets/favicon.svg';
+	import favicon from '#lib/assets/favicon.svg';
 	import { resolve } from '$app/paths';
 
 	let { children } = $props();
@@ -13,8 +13,8 @@
 		class="h-(--header-height) flex items-center justify-between p-4 w-full max-w-screen-xl mx-auto"
 	>
 		<div class="flex items-center gap-4">
-			<a class="text-xl mr-4" href={resolve('/')}>sveltekit.fyi</a>
-			<a href={resolve('/hits')}>
+			<a class="text-xl mr-4" href={resolve('')}>sveltekit.fyi</a>
+			<a href={resolve('hits')}>
 				<div>sites</div>
 			</a>
 		</div>

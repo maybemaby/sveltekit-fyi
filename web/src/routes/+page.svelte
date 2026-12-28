@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { Plot, Line } from 'svelteplot';
-	import StatBox from '$lib/components/stat-box.svelte';
+	import StatBox from '#lib/components/stat-box.svelte';
 	import { getSiteCountSnapshots, getStats } from './scans.remote';
-	import Radar from '$lib/components/radar.svelte';
-	import { browser } from '$app/environment';
+	import Radar from '#lib/components/radar.svelte';
+	import { browser } from '$app/env';
 
 	let stats = await getStats();
 	let snapshots = await getSiteCountSnapshots();

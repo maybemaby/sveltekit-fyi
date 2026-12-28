@@ -1,5 +1,5 @@
 import { query } from '$app/server';
-import { apiClient } from '$lib/api';
+import { apiClient } from '#lib/api.js';
 import * as v from 'valibot';
 
 const domainListingSchema = v.object({
