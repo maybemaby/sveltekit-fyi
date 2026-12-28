@@ -51,8 +51,8 @@ importers:
         specifier: 4.1.9
         version: 4.1.9(playwright@1.59.1)(vite@8.4.6(@types/node@25.9.1)(esbuild@0.28.2)(jiti@2.7.0))(vitest@4.1.9)
       better-result:
-        specifier: ^2.9.2
-        version: 2.9.2
+        specifier: ^2.10.0
+        version: 2.10.0
       bits-ui:
         specifier: 2.18.1
         version: 2.18.1(@internationalized/date@3.12.2)(@sveltejs/kit@3.7.0(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))(vite@8.4.6(@types/node@25.9.1)(esbuild@0.28.2)(jiti@2.7.0)))(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)(vite@8.4.6(@types/node@25.9.1)(esbuild@0.28.2)(jiti@2.7.0)))(svelte@5.63.0(@typescript-eslint/types@8.77.0))
@@ -1114,8 +1114,8 @@ packages:
     resolution: {integrity: sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA==}
     engines: {node: 18 || 20 || >=22}
 
-  better-result@2.9.2:
-    resolution: {integrity: sha512-WIFoBPCdnTOdk9inkE1ZRvCZ4P0CpSkAiLlchC65N7n9DcjZ3NhqkBOlafzpOVnO8ixyi37kicmSJ3ENhPZl7Q==}
+  better-result@2.10.0:
+    resolution: {integrity: sha512-oQhh0y1qo2/ZKdAAEvHZAqKKiHOFU5k/bW96fE2ScgQOVkJRiHwB+nOS1SgFsYqRlxMDWvefXi9Q3px7QvgNDw==}
 
   binary-search-bounds@2.0.5:
     resolution: {integrity: sha512-H0ea4Fd3lS1+sTEB2TgcLoK21lLhwEJzlQv3IN47pJS976Gx4zoWe0ak3q+uYh60ppQxg9F16Ri4tS1sfD4+jA==}
@@ -3306,7 +3306,7 @@ snapshots:
 
   balanced-match@4.0.4: {}
 
-  better-result@2.9.2: {}
+  better-result@2.10.0: {}
 
   binary-search-bounds@2.0.5: {}
 

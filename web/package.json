@@ -40,7 +40,7 @@
 		"@types/node": "25.9.1",
 		"@types/zdog": "1.1.7",
 		"@vitest/browser-playwright": "4.1.9",
-		"better-result": "^2.9.2",
+		"better-result": "^2.10.0",
 		"bits-ui": "2.18.1",
 		"clsx": "2.1.1",
 		"eslint": "10.17.0",
