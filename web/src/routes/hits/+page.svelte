@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import Preview from '#lib/components/preview.svelte';
 	import * as Pagination from '#lib/components/ui/pagination/index.js';
-	import { cn } from '#lib/utils.js';
+	import { cn, formatTimeAgo } from '#lib/utils.js';
 	import { getDomains, getStats, type DomainListingOrder } from '../scans.remote';
 
 	const perPage = 30;
@@ -26,38 +26,23 @@
 		return 'seen_at';
 	});
 
+	let showFeatured = $derived(page.url.searchParams.get('filter') === 'featured');
+
 	let stats = await getStats();
 
 	let domains = $derived(
 		await getDomains({
 			page: pg,
-			order
+			order,
+			...(showFeatured ? { filter: 'featured' as const } : {})
 		})
 	);
 
 	let datedDomains = $derived.by(() => {
-		return domains.map((d) => {
-			const currentUnixSeconds = Math.floor(Date.now() / 1000);
-			let timeAgo: string;
-			const secondsAgo = currentUnixSeconds - d.first_seen_at;
-
-			const hoursAgo = Math.floor(secondsAgo / 3600);
-
-			if (hoursAgo >= 24) {
-				const daysAgo = Math.floor(hoursAgo / 24);
-				timeAgo = `${daysAgo} day${daysAgo !== 1 ? 's' : ''} ago`;
-			} else if (hoursAgo < 1) {
-				const minutesAgo = Math.floor(secondsAgo / 60);
-				timeAgo = `${minutesAgo} minute${minutesAgo !== 1 ? 's' : ''} ago`;
-			} else {
-				timeAgo = `${hoursAgo} hour${hoursAgo !== 1 ? 's' : ''} ago`;
-			}
-
-			return {
-				...d,
-				timeAgo
-			};
-		});
+		return domains.map((d) => ({
+			...d,
+			timeAgo: formatTimeAgo(d.first_seen_at)
+		}));
 	});
 
 	let total = $derived(domains[0]?.total ?? 0);
@@ -80,6 +65,12 @@
 	async function handleOrderChange(newOrder: DomainListingOrder) {
 		const url = new URL(page.url.href);
 
+		url.searchParams.delete('filter');
+
+		if (showFeatured) {
+			url.searchParams.delete('page');
+		}
+
 		if (newOrder === 'seen_at') {
 			url.searchParams.delete('order');
 		} else {
@@ -90,13 +81,36 @@
 			reset: false
 		});
 	}
+
+	async function handleFeaturedChange() {
+		const url = new URL(page.url.href);
+
+		url.searchParams.set('filter', 'featured');
+		url.searchParams.delete('order');
+		url.searchParams.delete('page');
+
+		await goto(url, {
+			reset: false
+		});
+	}
 </script>
 
 <div class="h-full">
-	<p class="mb-2 text-muted-foreground">{stats.scans.confirmedSites} sites</p>
+	<p class="mb-2 text-muted-foreground">
+		{showFeatured ? `${total} featured sites` : `${stats.scans.confirmedSites} sites`}
+	</p>
 	<div class="mb-4 flex">
 		<button
-			class={cn('border p-2', order === 'seen_at' && 'border-primary bg-primary/10 text-primary')}
+			class={cn('border p-2', showFeatured && 'border-primary bg-primary/10 text-primary')}
+			onclick={handleFeaturedChange}
+		>
+			Featured
+		</button>
+		<button
+			class={cn(
+				'border border-l-0 p-2',
+				!showFeatured && order === 'seen_at' && 'border-l border-primary bg-primary/10 text-primary'
+			)}
 			onclick={() => handleOrderChange('seen_at')}
 		>
 			Last Seen
@@ -104,7 +118,9 @@
 		<button
 			class={cn(
 				'border border-l-0 p-2',
-				order === 'seen_count' && 'border-l border-primary bg-primary/10 text-primary'
+				!showFeatured &&
+					order === 'seen_count' &&
+					'border-l border-primary bg-primary/10 text-primary'
 			)}
 			onclick={() => handleOrderChange('seen_count')}
 		>
@@ -112,18 +128,24 @@
 		</button>
 	</div>
 
-	<div class="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
-		{#each datedDomains as domain (domain.domain)}
-			<Preview
-				domain={domain.domain}
-				title={domain.title}
-				timeAgo={domain.timeAgo}
-				image={domain.og_image || domain.screenshot_path}
-				is_sk={domain.is_sk}
-				is_svelte={domain.is_svelte}
-			/>
-		{/each}
-	</div>
+	{#if datedDomains.length === 0}
+		<p class="text-muted-foreground">
+			{showFeatured ? 'No featured sites found.' : 'No sites found.'}
+		</p>
+	{:else}
+		<div class="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
+			{#each datedDomains as domain (domain.domain)}
+				<Preview
+					domain={domain.domain}
+					title={domain.title}
+					timeAgo={domain.timeAgo}
+					image={domain.og_image || domain.screenshot_path}
+					is_sk={domain.is_sk}
+					is_svelte={domain.is_svelte}
+				/>
+			{/each}
+		</div>
+	{/if}
 
 	{#if pageCount > 1}
 		<div class="my-8 flex justify-center">

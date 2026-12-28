@@ -83,11 +83,23 @@ export class ApiClient {
 		return safeFetch<CombinedStats>(`${this.baseUrl}/stats`, this.fetchOptions);
 	}
 
-	async getDomainListings(page: number = 1, order: 'seen_at' | 'seen_count' = 'seen_at') {
+	async getDomainListings(
+		page: number = 1,
+		order: 'seen_at' | 'seen_count' = 'seen_at',
+		filter?: 'featured'
+	) {
+		const filterQuery = filter ? `&filter=${filter}` : '';
+
 		return safeFetch<DomainListing[]>(
-			`${this.baseUrl}/scans?page=${page}&order=${order}`,
+			`${this.baseUrl}/scans?page=${page}&order=${order}${filterQuery}`,
 			this.fetchOptions
 		);
+	}
+
+	async getFeaturedDomainListings(limit?: number) {
+		const query = limit === undefined ? '' : `?limit=${limit}`;
+
+		return safeFetch<DomainListing[]>(`${this.baseUrl}/featured${query}`, this.fetchOptions);
 	}
 
 	async getSnapshots() {
