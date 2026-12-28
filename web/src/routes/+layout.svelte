@@ -8,12 +8,12 @@
 
 <svelte:head><link rel="icon" href={favicon} /></svelte:head>
 
-<div class="flex flex-col h-full">
+<div class="flex h-full flex-col">
 	<header
-		class="h-(--header-height) flex items-center justify-between p-4 w-full max-w-screen-xl mx-auto"
+		class="mx-auto flex h-(--header-height) w-full max-w-screen-xl items-center justify-between p-4"
 	>
 		<div class="flex items-center gap-4">
-			<a class="text-xl mr-4" href={resolve('')}>sveltekit.fyi</a>
+			<a class="mr-4 text-xl" href={resolve('')}>sveltekit.fyi</a>
 			<a href={resolve('hits')}>
 				<div>sites</div>
 			</a>
@@ -24,11 +24,13 @@
 				href="https://github.com/maybemaby/sveltekit-fyi"
 				target="_blank"
 				rel="noopener noreferrer"
-				class="font-mono">Source</a
+				class="font-mono"
 			>
+				Source
+			</a>
 		</nav>
 	</header>
-	<main class="flex-1 p-4 w-full max-w-screen-xl mx-auto">
+	<main class="mx-auto w-full max-w-screen-xl flex-1 p-4">
 		{@render children()}
 	</main>
 </div>

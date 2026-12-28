@@ -23,7 +23,7 @@
 
 <div>
 	<h1 class="mb-4 text-2xl font-semibold">Overview</h1>
-	<div class="grid md:grid-cols-3 gap-2 mb-4">
+	<div class="mb-4 grid gap-2 md:grid-cols-3">
 		<StatBox count={stats.scans.confirmedSites} caption="Confirmed Sveltekit Sites" />
 		<StatBox count={stats.scans.svelteOnlySites} caption="Svelte Only Sites" />
 		<StatBox count={stats.scans.totalScans} caption="Domains Scanned" />
@@ -41,7 +41,7 @@
 		</Plot>
 	</div>
 
-	<h2 class="text-xl font-semibold mb-2">Signals used to detect Sveltekit</h2>
+	<h2 class="mb-2 text-xl font-semibold">Signals used to detect Sveltekit</h2>
 	<div class="grid grid-cols-[300px_1fr] gap-1">
 		{#each signals as signal (signal.signals)}
 			<div class="font-mono">{signal.signals}</div>
