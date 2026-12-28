@@ -37,7 +37,8 @@ CREATE TABLE IF NOT EXISTS scans (
   og_image        TEXT,
   redirected_to   TEXT,
   error           TEXT,
-  is_nsfw         INTEGER
+  is_nsfw         INTEGER,
+  featured        INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS notifications (
@@ -181,6 +182,86 @@ func TestMarkScanAsNSFWNotFound(t *testing.T) {
 	}
 }
 
+func TestMarkScanAsFeatured(t *testing.T) {
+	db := setupTestDB()
+
+	store := internal.NewAppStore(db)
+
+	err := store.MarkScanFeatured(t.Context(), "https://example.com")
+
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+}
+
+func TestMarkScanAsFeaturedNotFound(t *testing.T) {
+	db := setupTestDB()
+
+	store := internal.NewAppStore(db)
+
+	err := store.MarkScanFeatured(t.Context(), "https://nonexistent.com")
+
+	if err == nil {
+		t.Fatalf("expected error for non-existent domain, got nil")
+	}
+}
+
+func TestGetFeaturedDomains(t *testing.T) {
+	db := setupTestDB()
+
+	store := internal.NewAppStore(db)
+
+	_, err := db.Exec(`
+		INSERT INTO domains (domain, first_seen_at, last_seen_at, seen_count) VALUES
+			('https://another.com', strftime('%s', 'now'), strftime('%s', 'now'), 1),
+			('https://not-featured.com', strftime('%s', 'now'), strftime('%s', 'now'), 1);
+		INSERT INTO scans (domain, scanned_at, is_sk, confidence, signals, is_nsfw, featured) VALUES
+			('https://another.com', strftime('%s', 'now'), 1, 100, '["signal4"]', 0, 1),
+			('https://not-featured.com', strftime('%s', 'now'), 1, 100, '["signal5"]', 0, 0);
+	`)
+	assert.Nil(t, err)
+
+	err = store.MarkScanFeatured(t.Context(), "https://example.com")
+	assert.Nil(t, err)
+
+	err = store.MarkScanFeatured(t.Context(), "https://nsfwsite.com")
+	assert.Nil(t, err)
+
+	domains, err := store.GetFeaturedDomains(t.Context(), 1)
+
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+
+	if len(domains) != 1 {
+		t.Fatalf("expected 1 domain, got %d", len(domains))
+	}
+
+	if domains[0].Domain != "https://another.com" {
+		t.Errorf("expected first domain to be https://another.com, got %s", domains[0].Domain)
+	}
+
+	domains, err = store.GetFeaturedDomains(t.Context(), 1000)
+
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+
+	if len(domains) != 2 {
+		t.Fatalf("expected 2 featured domains, got %d", len(domains))
+	}
+
+	for _, domain := range domains {
+		if domain.Domain == "https://not-featured.com" {
+			t.Errorf("expected non-featured domain to be excluded")
+		}
+
+		if domain.Domain == "https://nsfwsite.com" {
+			t.Errorf("expected nsfw domain to be excluded")
+		}
+	}
+}
+
 func TestGetScanNotFound(t *testing.T) {
 	db := setupTestDB()
 
@@ -218,6 +299,66 @@ func TestGetTopDomains(t *testing.T) {
 
 	if domains[0].Domain != "https://example.com" {
 		t.Errorf("expected first domain to be https://example.com, got %s", domains[0].Domain)
+	}
+}
+
+func TestGetDomainsFeaturedFilter(t *testing.T) {
+	db := setupTestDB()
+
+	store := internal.NewAppStore(db)
+
+	_, err := db.Exec(`
+		INSERT INTO domains (domain, first_seen_at, last_seen_at, seen_count) VALUES
+			('https://another.com', strftime('%s', 'now'), strftime('%s', 'now'), 1),
+			('https://not-featured.com', strftime('%s', 'now'), strftime('%s', 'now'), 1);
+		INSERT INTO scans (domain, scanned_at, is_sk, confidence, signals, is_nsfw, featured) VALUES
+			('https://another.com', strftime('%s', 'now'), 1, 100, '["signal4"]', 0, 1),
+			('https://not-featured.com', strftime('%s', 'now'), 1, 100, '["signal5"]', 0, 0);
+	`)
+	assert.Nil(t, err)
+
+	err = store.MarkScanFeatured(t.Context(), "https://example.com")
+	assert.Nil(t, err)
+
+	err = store.MarkScanFeatured(t.Context(), "https://nsfwsite.com")
+	assert.Nil(t, err)
+
+	domains, err := store.GetDomains(t.Context(), "seen_at", "featured", 10, 0)
+
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+
+	if len(domains) != 2 {
+		t.Fatalf("expected 2 featured domains, got %d", len(domains))
+	}
+
+	for _, domain := range domains {
+		if domain.Total != 2 {
+			t.Errorf("expected total to be 2, got %d", domain.Total)
+		}
+
+		if domain.Domain == "https://not-featured.com" {
+			t.Errorf("expected non-featured domain to be excluded")
+		}
+
+		if domain.Domain == "https://nsfwsite.com" {
+			t.Errorf("expected nsfw domain to be excluded")
+		}
+	}
+
+	domains, err = store.GetDomains(t.Context(), "seen_at", "", 10, 0)
+
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+
+	if len(domains) != 3 {
+		t.Fatalf("expected 3 domains without filter, got %d", len(domains))
+	}
+
+	if domains[0].Total != 3 {
+		t.Errorf("expected total to be 3 without filter, got %d", domains[0].Total)
 	}
 }
 

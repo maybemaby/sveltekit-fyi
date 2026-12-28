@@ -159,6 +159,26 @@ func (s *AppStore) MarkScanNSFW(ctx context.Context, domain string) error {
 	return nil
 }
 
+func (s *AppStore) MarkScanFeatured(ctx context.Context, domain string) error {
+	res, err := s.db.ExecContext(ctx, `UPDATE scans SET featured = 1 WHERE domain = ?`, domain)
+
+	if err != nil {
+		return err
+	}
+
+	rowsAffected, err := res.RowsAffected()
+
+	if err != nil {
+		return err
+	}
+
+	if rowsAffected == 0 {
+		return fmt.Errorf("no rows updated for domain: %s", domain)
+	}
+
+	return nil
+}
+
 func (s *AppStore) AddScanError(ctx context.Context, domain string, errorMsg string) error {
 	_, err := s.db.ExecContext(ctx, `UPDATE scans SET error = ? WHERE domain = ?`, errorMsg, domain)
 	return err
@@ -178,7 +198,7 @@ type DomainListing struct {
 	IsSvelteKit    bool    `db:"is_sk" json:"is_sk"`
 }
 
-const getTopDomains = `SELECT d.domain, d.first_seen_at, d.last_seen_at, d.seen_count,
+const getDomainsQuery = `SELECT d.domain, d.first_seen_at, d.last_seen_at, d.seen_count,
   s.signals, s.title, s.og_image,
   (
     SELECT COUNT(*)
@@ -186,17 +206,23 @@ const getTopDomains = `SELECT d.domain, d.first_seen_at, d.last_seen_at, d.seen_
     INNER JOIN scans s2 ON d2.domain = s2.domain
     WHERE (s2.is_sk = 1 OR s2.is_svelte = 1)
       AND (s2.is_nsfw = 0 OR s2.is_nsfw IS NULL)
+      %s
   ) AS total,
   s.screenshot_path, s.is_svelte, s.is_sk
 FROM domains d
 INNER JOIN scans s ON d.domain = s.domain
 WHERE (s.is_sk = 1 OR s.is_svelte = 1)
   AND (s.is_nsfw = 0 OR s.is_nsfw IS NULL)
+  %s
 ORDER BY %s
 LIMIT ? OFFSET ?`
 
 func (s *AppStore) GetTopDomains(ctx context.Context, order string, limit, offset int) ([]DomainListing, error) {
-	ctx, span := queryTracer.Start(ctx, "db.query get_top_domains", trace.WithSpanKind(trace.SpanKindClient))
+	return s.GetDomains(ctx, order, "", limit, offset)
+}
+
+func (s *AppStore) GetDomains(ctx context.Context, order, filter string, limit, offset int) ([]DomainListing, error) {
+	ctx, span := queryTracer.Start(ctx, "db.query get_domains", trace.WithSpanKind(trace.SpanKindClient))
 	defer span.End()
 	span.SetAttributes(
 		attribute.String("db.system", "sqlite"),
@@ -216,9 +242,101 @@ func (s *AppStore) GetTopDomains(ctx context.Context, order string, limit, offse
 		orderBy = "d.first_seen_at DESC, d.domain ASC"
 	}
 
-	query := fmt.Sprintf(getTopDomains, orderBy)
+	totalFilter := ""
+	rowFilter := ""
+
+	if filter == "featured" {
+		totalFilter = "AND s2.featured = 1"
+		rowFilter = "AND s.featured = 1"
+	}
+
+	query := fmt.Sprintf(getDomainsQuery, totalFilter, rowFilter, orderBy)
 
 	rows, err := s.db.QueryContext(ctx, query, limit, offset)
+
+	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, "database query failed")
+		return nil, err
+	}
+
+	defer errDeferLog(rows.Close, "failed to close rows")
+
+	listings := make([]DomainListing, 0)
+
+	for rows.Next() {
+		var listing DomainListing
+
+		err := rows.Scan(
+			&listing.Domain,
+			&listing.FirstSeenAt,
+			&listing.LastSeenAt,
+			&listing.SeenCount,
+			&listing.Signals,
+			&listing.Title,
+			&listing.OgImage,
+			&listing.Total,
+			&listing.ScreenshotPath,
+			&listing.IsSvelte,
+			&listing.IsSvelteKit,
+		)
+
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, "database row scan failed")
+			return nil, err
+		}
+
+		listings = append(listings, listing)
+	}
+
+	if err := rows.Err(); err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, "database rows failed")
+		return nil, err
+	}
+
+	return listings, nil
+}
+
+const getFeaturedDomainsQuery = `SELECT d.domain, d.first_seen_at, d.last_seen_at, d.seen_count,
+  s.signals, s.title, s.og_image,
+  (
+    SELECT COUNT(*)
+    FROM domains d2
+    INNER JOIN scans s2 ON d2.domain = s2.domain
+    WHERE (s2.is_sk = 1 OR s2.is_svelte = 1)
+      AND (s2.is_nsfw = 0 OR s2.is_nsfw IS NULL)
+  ) AS total,
+  s.screenshot_path, s.is_svelte, s.is_sk
+FROM domains d
+INNER JOIN scans s ON d.domain = s.domain
+WHERE s.featured = 1
+  AND (s.is_sk = 1 OR s.is_svelte = 1)
+  AND (s.is_nsfw = 0 OR s.is_nsfw IS NULL)
+ORDER BY d.first_seen_at DESC, d.domain ASC
+LIMIT ?`
+
+const maxFeaturedDomainsLimit = 100
+
+func (s *AppStore) GetFeaturedDomains(ctx context.Context, limit int) ([]DomainListing, error) {
+	if limit <= 0 {
+		return make([]DomainListing, 0), nil
+	}
+
+	if limit > maxFeaturedDomainsLimit {
+		limit = maxFeaturedDomainsLimit
+	}
+
+	ctx, span := queryTracer.Start(ctx, "db.query get_featured_domains", trace.WithSpanKind(trace.SpanKindClient))
+	defer span.End()
+	span.SetAttributes(
+		attribute.String("db.system", "sqlite"),
+		attribute.String("db.operation.name", "SELECT"),
+		attribute.Int("db.limit", limit),
+	)
+
+	rows, err := s.db.QueryContext(ctx, getFeaturedDomainsQuery, limit)
 
 	if err != nil {
 		span.RecordError(err)
@@ -387,11 +505,11 @@ func (s *AppStore) GetStats(ctx context.Context) (CombinedStats, error) {
 }
 
 type SiteCountSnapshot struct {
-	SnapshotAt     int `db:"snapshot_at" json:"snapshotAt"`
-	KitCount int `db:"sk_count" json:"kitCount"`
-	TotalScans     int `db:"total_scans" json:"totalScans"`
-	TotalObserved  int `db:"total_observed" json:"totalObserved"`
-	SvelteCount    int `db:"svelte_count" json:"svelteCount"`
+	SnapshotAt    int `db:"snapshot_at" json:"snapshotAt"`
+	KitCount      int `db:"sk_count" json:"kitCount"`
+	TotalScans    int `db:"total_scans" json:"totalScans"`
+	TotalObserved int `db:"total_observed" json:"totalObserved"`
+	SvelteCount   int `db:"svelte_count" json:"svelteCount"`
 }
 
 const getSnapshotsQuery = `SELECT snapshot_at, sk_count, total_scans, total_observed, coalesce(svelte_count, 0) as svelte_count

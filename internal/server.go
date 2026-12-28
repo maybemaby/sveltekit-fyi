@@ -25,6 +25,10 @@ type MarkNSFWRequest struct {
 	Domain string `json:"domain"`
 }
 
+type MarkFeaturedRequest struct {
+	Domain string `json:"domain"`
+}
+
 func NewServer(ctx context.Context, logger *slog.Logger, tracingEnabled bool) *Server {
 	srv := &http.Server{
 		Addr: ":8000",
@@ -58,9 +62,15 @@ func (s *Server) mountRoutes() {
 	mux.HandleFunc("GET /scans", func(w http.ResponseWriter, r *http.Request) {
 		page := r.URL.Query().Get("page")
 		order := r.URL.Query().Get("order")
+		filter := r.URL.Query().Get("filter")
 
 		if order != "" && order != "seen_count" && order != "seen_at" {
 			http.Error(w, "Invalid order parameter", http.StatusBadRequest)
+			return
+		}
+
+		if filter != "" && filter != "featured" {
+			http.Error(w, "Invalid filter parameter", http.StatusBadRequest)
 			return
 		}
 
@@ -76,10 +86,39 @@ func (s *Server) mountRoutes() {
 
 		offset := (pageInt - 1) * 30
 
-		domains, err := s.store.GetTopDomains(r.Context(), order, 30, offset)
+		domains, err := s.store.GetDomains(r.Context(), order, filter, 30, offset)
 
 		if err != nil {
 			s.logger.Error("failed to get top domains", "error", err)
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
+
+		err = json.NewEncoder(w).Encode(domains)
+
+		if err != nil {
+			s.logger.Error("failed to encode response", "error", err)
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
+	})
+
+	mux.HandleFunc("GET /featured", func(w http.ResponseWriter, r *http.Request) {
+		limit := 10
+
+		if limitParam := r.URL.Query().Get("limit"); limitParam != "" {
+			limitInt, err := strconv.Atoi(limitParam)
+			if err != nil || limitInt < 1 {
+				http.Error(w, "Invalid limit parameter", http.StatusBadRequest)
+				return
+			}
+			limit = limitInt
+		}
+
+		domains, err := s.store.GetFeaturedDomains(r.Context(), limit)
+
+		if err != nil {
+			s.logger.Error("failed to get featured domains", "error", err)
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
@@ -155,6 +194,35 @@ func (s *Server) mountRoutes() {
 
 		if err != nil {
 			s.logger.Error("failed to mark scan as nsfw", "error", err)
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
+
+		w.WriteHeader(http.StatusNoContent)
+	})
+
+	mux.HandleFunc("POST /mark-featured", func(w http.ResponseWriter, r *http.Request) {
+		authHeader := r.Header.Get("Authorization")
+
+		if s.adminKey == "" || authHeader != "Bearer "+s.adminKey {
+			http.Error(w, "Unauthorized", http.StatusUnauthorized)
+			return
+		}
+
+		var req MarkFeaturedRequest
+
+		err := json.NewDecoder(r.Body).Decode(&req)
+
+		if err != nil {
+			s.logger.Error("failed to decode request body", "error", err)
+			http.Error(w, "Bad Request", http.StatusBadRequest)
+			return
+		}
+
+		err = s.store.MarkScanFeatured(r.Context(), req.Domain)
+
+		if err != nil {
+			s.logger.Error("failed to mark scan as featured", "error", err)
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}

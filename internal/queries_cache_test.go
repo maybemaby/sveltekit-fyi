@@ -37,7 +37,8 @@ func setupStatsTestDB(t *testing.T) *sql.DB {
 			og_image        TEXT,
 			redirected_to   TEXT,
 			error           TEXT,
-			is_nsfw         INTEGER
+			is_nsfw         INTEGER,
+			featured        INTEGER
 		);
 
 		INSERT INTO domains (domain, first_seen_at, last_seen_at, seen_count) VALUES
